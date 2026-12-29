@@ -1,5 +1,7 @@
 from fastapi import FastAPI
 
+from schemas import AccountCreate
+
 app = FastAPI(
     title="Digital Fortress Banking API",
     description="A training API for learning Open Banking concepts",
@@ -45,7 +47,17 @@ accounts = [
         "account_number": "1000000002",
         "balance": 85000.00,
         "currency": "NGN"
-    }
+    },
+
+
+    {
+    
+    "id": 3,
+    "account_name": "Musa Ibrahim",
+     "account_number": "1000000003",
+     "balance": 50000,
+     "currency": "NGN"
+   }
 ]
 
 @app.get("/accounts")
@@ -60,15 +72,14 @@ def get_account(account_id: int):
 
        return {"message": "Account not found"}
 
-@app.post("/accounts")
-def create_account(account: dict):
-       new_account = {
-           "id": len(accounts) + 1,
-           "account_name": account["account_name"],
-           "account_number": account["account_number"],
-           "balance": account.get("balance", 0),
-           "currency": account.get("currency", "NGN")
-       }
-       accounts.append(new_account)
-       return new_account
-
+@app.post("/accounts", status_code=201)
+def create_account(account: AccountCreate):
+    new_account = {
+        "id": len(accounts) + 1,
+        "account_name": account.account_name,
+        "account_number": account.account_number,
+        "balance": account.balance,
+        "currency": account.currency
+    }
+    accounts.append(new_account)
+    return new_account
