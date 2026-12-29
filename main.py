@@ -1,6 +1,11 @@
 from fastapi import FastAPI
 
 from schemas import AccountCreate
+from pydantic import BaseModel, EmailStr
+
+
+
+# uvicorn main:app --reload
 
 app = FastAPI(
     title="Digital Fortress Banking API",
@@ -72,14 +77,21 @@ def get_account(account_id: int):
 
        return {"message": "Account not found"}
 
-@app.post("/accounts", status_code=201)
+# REQUEST SCHEMA
+class AccountCreate(BaseModel):
+    account_name: str
+    account_number: str
+    balance: float
+    email: EmailStr
+    currency: str
+
+
+# CREATE ACCOUNT
+@app.post("/accounts/", status_code=201)
 def create_account(account: AccountCreate):
-    new_account = {
-        "id": len(accounts) + 1,
-        "account_name": account.account_name,
-        "account_number": account.account_number,
-        "balance": account.balance,
-        "currency": account.currency
-    }
+
+    new_account = account.model_dump()
+
     accounts.append(new_account)
+
     return new_account
