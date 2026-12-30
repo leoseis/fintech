@@ -3,7 +3,8 @@ from fastapi import Depends, FastAPI, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 from database import Base, SessionLocal, engine
-from models import Account
+from models import Account, Consent
+
 
 
 class AccountCreate(BaseModel):
@@ -26,7 +27,7 @@ def get_db():
 # uvicorn main:app --reload
 
 app = FastAPI(
-    title="Digital Fortress Banking API",
+    title="Digital Union Banking API",
     description="A training API for learning Open Banking concepts",
     version="1.0.0"
 )
@@ -130,3 +131,81 @@ def create_account(
        db.commit()
        db.refresh(account)
        return account
+
+
+
+class ConsentCreate(BaseModel):
+      account_id: int
+      client_name: str
+      scope: str
+
+@app.post("/consents", status_code=201)
+def create_consent(
+      data: ConsentCreate,
+      db: Session = Depends(get_db)
+  ):
+      account = db.query(Account).filter(
+          Account.id == data.account_id
+      ).first()
+
+      if account is None:
+          raise HTTPException(404, "Account not found")
+
+      if data.scope not in ["accounts.read", "payments.write"]:
+          raise HTTPException(400, "Unsupported scope")
+
+      consent = Consent(
+          account_id=data.account_id,
+          client_name=data.client_name,
+          scope=data.scope,
+          status="pending"
+      )
+      db.add(consent)
+      db.commit()
+      db.refresh(consent)
+      return consent
+
+@app.post("/consents/{consent_id}/approve")
+def approve_consent(
+      consent_id: int,
+      db: Session = Depends(get_db)
+  ):
+      consent = db.query(Consent).filter(
+          Consent.id == consent_id
+      ).first()
+
+      if consent is None:
+          raise HTTPException(404, "Consent not found")
+
+      consent.status = "approved"
+      db.commit()
+      db.refresh(consent)
+      return {"message": "Consent approved", "consent": consent}
+
+
+
+
+@app.post("/consents/{consent_id}/reject")
+def reject_consent(
+    consent_id: int,
+    db: Session = Depends(get_db)
+):
+    consent = db.query(Consent).filter(
+        Consent.id == consent_id
+    ).first()
+
+    if consent is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Consent not found"
+        )
+
+    consent.status = "rejected"
+
+    db.commit()
+    db.refresh(consent)
+
+    return {
+        "message": "Consent rejected",
+        "consent": consent
+    }
